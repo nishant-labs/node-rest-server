@@ -1,6 +1,6 @@
 {
 	"name": "node-rest-server",
-	"version": "5.1.0",
+	"version": "6.0.0",
 	"description": "Configurable node rest server",
 	"exports": {
 		".": {
@@ -41,7 +41,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git@github.com:nishant-labs/node-rest-server.git"
+		"url": "git+ssh://git@github.com/nishant-labs/node-rest-server.git"
 	},
 	"files": [
 		"lib"
