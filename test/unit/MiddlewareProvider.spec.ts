@@ -1,7 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
-/* eslint-disable @typescript-eslint/no-unsafe-return */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
@@ -33,6 +31,23 @@ describe('MiddlewareProvider', () => {
 		await new Promise((resolve) => server.close(resolve));
 	});
 
+	it('applies filter data when the filter promise resolves asynchronously', async () => {
+		const app = express();
+		registerFilters(app, {
+			filter: () => Promise.resolve({ filterValue: 'async-test-value' }),
+		} as never);
+		app.get('/filter-async-success', (_request, response) => {
+			response.json(response.locals);
+		});
+
+		const server = app.listen(0);
+		const port = (server.address() as any).port;
+
+		await spec().get(`http://127.0.0.1:${port}/filter-async-success`).expectStatus(200).expectJson({ filterValue: 'async-test-value' });
+
+		await new Promise((resolve) => server.close(resolve));
+	});
+
 	it('returns 500 when the filter promise rejects', async () => {
 		const app = express();
 		registerFilters(app, {
@@ -50,13 +65,43 @@ describe('MiddlewareProvider', () => {
 		await new Promise((resolve) => server.close(resolve));
 	});
 
-	it('registers the status endpoint successfully', () => {
+	it('returns 500 when the filter throws synchronously', async () => {
 		const app = express();
+		registerFilters(app, {
+			filter: () => {
+				throw new Error('synchronous filter failed');
+			},
+		} as never);
+		app.get('/filter-sync-error', (_request, response) => {
+			response.send('should not reach here');
+		});
+
+		const server = app.listen(0);
+		const port = (server.address() as any).port;
+
+		await spec().get(`http://127.0.0.1:${port}/filter-sync-error`).expectStatus(500);
+
+		await new Promise((resolve) => server.close(resolve));
+	});
+
+	it('returns the registered routes from the status endpoint', async () => {
+		const app = express();
+		app.get('/test-route', (_request, response) => {
+			response.send('ok');
+		});
 		registerStatusEndpoint(app);
 
-		const routes = (app as any).router.stack.filter((layer: any) => layer.route).map((layer: never) => layer.route);
+		const server = app.listen(0);
+		const port = (server.address() as any).port;
 
-		expect(routes.some((route: any) => route.path === '/status' && route.methods.get)).toBe(true);
+		const routes = (await (await fetch(`http://127.0.0.1:${port}/status`)).json()) as Array<{
+			route?: { path?: string; methods?: { get?: boolean } };
+		}>;
+
+		expect(routes.some(({ route }) => route?.path === '/test-route' && route.methods?.get)).toBe(true);
+		expect(routes.some(({ route }) => route?.path === '/status' && route.methods?.get)).toBe(true);
+
+		await new Promise((resolve) => server.close(resolve));
 	});
 
 	it('throws when middleware configuration contains non-function values', () => {

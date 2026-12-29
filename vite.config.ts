@@ -1,13 +1,13 @@
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import dts from 'vite-plugin-dts';
-import { dependencies } from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
 	plugins: [
 		dts({
-			outDir: 'lib',
-			rollupTypes: true,
+			outDirs: 'lib',
+			bundleTypes: true,
 			include: ['src'],
 			insertTypesEntry: true,
 			clearPureImport: true,
@@ -17,7 +17,7 @@ export default defineConfig({
 	],
 	build: {
 		lib: {
-			entry: resolve(__dirname, 'src/index.ts'),
+			entry: resolve(import.meta.dirname, 'src/index.ts'),
 			name: 'NodeRestServer',
 			fileName: (format) => `index.${format === 'es' ? 'mjs' : 'cjs'}`,
 			formats: ['es', 'cjs'],
@@ -26,7 +26,7 @@ export default defineConfig({
 		minify: false,
 		sourcemap: false,
 		rollupOptions: {
-			external: [...Object.keys(dependencies), /^node:/],
+			external: [...Object.keys(pkg.dependencies), /^node:/],
 			output: {
 				exports: 'named',
 			},
