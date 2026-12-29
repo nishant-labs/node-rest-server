@@ -49,8 +49,7 @@ export const registerFilters = (app: Express, serverConfig: ServerConfiguration)
 export const registerStatusEndpoint = (app: Express) => {
 	logger.debug('Registering /status endpoint to get routes information');
 	app.get('/status', (_request, response) => {
-		const router = (app as unknown as { _router?: { stack?: Array<unknown> } })._router;
-		response.send(router?.stack ?? []);
+		response.send(app.router.stack);
 	});
 };
 
