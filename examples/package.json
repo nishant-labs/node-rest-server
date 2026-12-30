@@ -9,6 +9,6 @@
 	"author": "Nishant Kumar Sinha",
 	"license": "ISC",
 	"dependencies": {
-		"node-rest-server": "5.0.0"
+		"node-rest-server": "6.0.0"
 	}
 }
